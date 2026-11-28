@@ -27,7 +27,7 @@
     "@supabase/supabase-js": "^2.105.4",
     "ai": "^6.0.184",
     "dotenv": "^16.5.0",
-    "drizzle-orm": "^0.44.0",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
     "postgres": "^3.4.0",
     "zod": "^3.24.0"

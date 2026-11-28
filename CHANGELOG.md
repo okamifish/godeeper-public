@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 安全
+
+- 升级 `next` 与 `eslint-config-next` 到 16.4.6，修复 App Router、Image Optimization、use cache 等 critical RCE 公告
+- 升级后端 `hono` 到 4.13.23、`@hono/zod-validator` 到 0.9.1、`drizzle-orm` 到 0.45.4，修复 IP 限制绕过、SQL 注入等公告
+- dsh 生态升级到 0.2.2-rc.5（`dsh-llm` / `dsh-attachment` / `dsh-brand` / `dsh-error`），`@deepseek-ai/cordis` 升级到 4.1.0
+- 把仅用于生成组件代码的 `shadcn` CLI 从生产依赖移到开发依赖，生产依赖 critical/high 审计告警清零
+
 ### 改进
 
 - Windows 一键启动脚本增加 Node、环境变量、数据库和端口检查，支持 `-Setup` / `-Migrate` / `-Seed`，启动后等待前后端健康检查

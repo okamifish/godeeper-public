@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>依赖安全升级汇总 · 2026-11-28</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --text: #1c1b19;
+    --muted: #6b6862;
+    --line: #e3e0d8;
+    --good: #2f6d4f;
+    --warn: #8a5a12;
+    --bad: #9b2c2c;
+    --mono: "SF Mono", "Cascadia Mono", "Consolas", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614;
+      --surface: #1e1d1a;
+      --text: #edeae2;
+      --muted: #a09b91;
+      --line: #33312c;
+      --good: #7fbf9a;
+      --warn: #d8a657;
+      --bad: #e08585;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 56px 28px 96px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 40px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.15; margin: 12px 0 10px; letter-spacing: -0.02em; }
+  .lede { color: var(--muted); font-size: 16px; max-width: 70ch; margin: 0; }
+  .meta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  h2 { font-size: 20px; margin: 48px 0 14px; letter-spacing: -0.01em; }
+  h2 .num { font-family: var(--mono); color: var(--muted); font-size: 13px; margin-right: 10px; font-weight: 400; }
+  p { margin: 0 0 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .card .label { font-size: 12px; font-family: var(--mono); color: var(--muted); letter-spacing: .06em; }
+  .card .value { font-size: 26px; font-weight: 650; margin-top: 6px; letter-spacing: -0.02em; }
+  .card .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .ok { color: var(--good); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; font-family: var(--mono); letter-spacing: .06em; color: var(--muted); font-weight: 500; background: color-mix(in srgb, var(--surface) 80%, var(--bg)); }
+  tr:last-child td { border-bottom: none; }
+  code { font-family: var(--mono); font-size: 12.5px; background: color-mix(in srgb, var(--text) 6%, transparent); padding: 1px 5px; border-radius: 4px; }
+  .pill { display: inline-block; font-family: var(--mono); font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
+  .pill.pass { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+  .pill.skip { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+  .note { border-left: 2px solid var(--line); padding-left: 16px; color: var(--muted); font-size: 14px; }
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); font-family: var(--mono); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">GoDeeper · Dependency Security</div>
+    <h1>依赖漏洞清理汇总</h1>
+    <p class="lede">PR1：Next.js、Hono、Drizzle 与 dsh 生态升级；根 <code>zod</code> 保持 3.25.76，留待 PR2 完成 3 → 4 迁移。目标是生产依赖 critical / high 清零。</p>
+    <div class="meta">
+      <span>日期 2026-11-28</span>
+      <span>基线 6043d5a</span>
+      <span>分支 chore/dependency-upgrade-2026-11-28</span>
+      <span>Node v24.13.0 / npm 11.8.0</span>
+    </div>
+  </header>
+
+  <h2><span class="num">01</span>审计结果</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="label">前端 · 生产依赖</div>
+      <div class="value ok">0 critical / 0 high</div>
+      <div class="sub">基线 2 critical / 14 high / 7 moderate / 1 low</div>
+    </div>
+    <div class="card">
+      <div class="label">后端 · 生产依赖</div>
+      <div class="value warn">0 critical / 1 high</div>
+      <div class="sub">基线 0 critical / 5 high；剩余 high 为 zod，PR2 修复</div>
+    </div>
+    <div class="card">
+      <div class="label">Dependabot 默认分支</div>
+      <div class="value">182 告警</div>
+      <div class="sub">12 critical / 51 high；本任务只处理生产依赖</div>
+    </div>
+    <div class="card">
+      <div class="label">数据库 schema</div>
+      <div class="value ok">无变更</div>
+      <div class="sub"><code>drizzle-kit generate</code> 输出 No schema changes</div>
+    </div>
+  </div>
+
+  <h2><span class="num">02</span>包版本变化</h2>
+  <table>
+    <thead>
+      <tr><th>包</th><th>基线</th><th>PR1 后</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>next</code></td><td>16.2.6</td><td>16.4.6</td><td>修复多个 critical RCE 公告</td></tr>
+      <tr><td><code>eslint-config-next</code></td><td>16.2.6</td><td>16.4.6</td><td>与 next 同版本</td></tr>
+      <tr><td><code>hono</code></td><td>4.12.19</td><td>4.13.23</td><td>IP 限制绕过等公告</td></tr>
+      <tr><td><code>@hono/zod-validator</code></td><td>0.5.0</td><td>0.9.1</td><td>兼容 zod 3 与 4，peer 满足</td></tr>
+      <tr><td><code>drizzle-orm</code></td><td>0.44.7</td><td>0.45.4</td><td>SQL 注入公告；无迁移</td></tr>
+      <tr><td><code>@deepseek-ai/dsh-llm</code></td><td>0.2.1-rc.2</td><td>0.2.2-rc.5</td><td>精确版本，未用 latest</td></tr>
+      <tr><td><code>@deepseek-ai/dsh-attachment</code></td><td>0.2.1-rc.2</td><td>0.2.2-rc.5</td><td>devDependency</td></tr>
+      <tr><td><code>@deepseek-ai/dsh-brand</code></td><td>0.2.1-rc.2</td><td>0.2.2-rc.5</td><td>dsh-attachment 的 peer，显式固定</td></tr>
+      <tr><td><code>@deepseek-ai/dsh-error</code></td><td>未直接声明</td><td>0.2.2-rc.5</td><td>dsh-llm 的 peer，显式固定</td></tr>
+      <tr><td><code>@deepseek-ai/cordis</code></td><td>4.0.5</td><td>4.1.0</td><td>dsh-llm peer 要求 ~4.1.0</td></tr>
+      <tr><td><code>zod</code>（根）</td><td>3.25.76</td><td>3.25.76</td><td>PR2 升 4.6.7</td></tr>
+      <tr><td><code>shadcn</code></td><td>dependencies</td><td>devDependencies</td><td>CLI 工具，代码零引用</td></tr>
+      <tr><td><code>source-map-js</code></td><td>1.2.1</td><td>1.2.4</td><td>传递依赖，修复 DoS 公告</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="num">03</span>验证清单</h2>
+  <table>
+    <thead>
+      <tr><th>检查</th><th>结果</th><th>证据</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>前端 tsc</td><td><span class="pill pass">PASS</span></td><td><code>npx tsc --noEmit</code></td></tr>
+      <tr><td>前端测试</td><td><span class="pill pass">PASS</span></td><td>41 个文件 / 281 条，全绿</td></tr>
+      <tr><td>前端构建</td><td><span class="pill pass">PASS</span></td><td><code>next build</code>；仅 middleware 弃用 warning</td></tr>
+      <tr><td>后端 tsc</td><td><span class="pill pass">PASS</span></td><td><code>npx tsc --noEmit</code></td></tr>
+      <tr><td>后端全量测试</td><td><span class="pill pass">PASS</span></td><td>178 passed / 4 skipped（含本地库集成）</td></tr>
+      <tr><td>无新迁移</td><td><span class="pill pass">PASS</span></td><td><code>drizzle-kit generate</code> → No schema changes</td></tr>
+      <tr><td>db.execute 解构</td><td><span class="pill pass">PASS</span></td><td>首行解构 / 行数组两种形态均正常</td></tr>
+      <tr><td>dsh peer 解析</td><td><span class="pill pass">PASS</span></td><td>5 个包均 0.2.2-rc.5 / 4.1.0，无 UNMET</td></tr>
+      <tr><td>Pro 回归</td><td><span class="pill pass">PASS</span></td><td><code>verify-pro.ps1 -RepoRoot</code>（pwsh）</td></tr>
+      <tr><td>API 冒烟</td><td><span class="pill pass">PASS</span></td><td>注册/登录/画布/节点/快照/分享/留言</td></tr>
+      <tr><td>浏览器冒烟</td><td><span class="pill pass">PASS</span></td><td>登录、画布列表、节点卡片渲染；导出未覆盖</td></tr>
+      <tr><td>安全响应头 / single main</td><td><span class="pill pass">PASS</span></td><td>前端 7 项响应头；三个页面均 1 个 main</td></tr>
+      <tr><td>真实 AI 调用</td><td><span class="pill skip">待补</span></td><td>本地密钥失效，等待有效 Key</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="num">04</span>剩余例外</h2>
+  <table>
+    <thead>
+      <tr><th>范围</th><th>包</th><th>等级</th><th>处理</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>后端</td><td><code>zod</code></td><td class="bad">high</td><td>PR2 升 4.6.7</td></tr>
+      <tr><td>后端</td><td><code>@hono/node-server</code></td><td class="warn">moderate</td><td>修复需 2.x major，超出本次范围</td></tr>
+      <tr><td>后端</td><td><code>ai</code> / <code>@ai-sdk/*</code></td><td>low</td><td>上游修复，暂不处理</td></tr>
+      <tr><td>前端</td><td><code>baseline-browser-mapping</code></td><td class="warn">moderate</td><td>dev 工具链传递依赖，无 critical/high</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="num">05</span>未覆盖与已知差异</h2>
+  <p class="note">真实 AI 调用因本地 <code>HOSTED_AI_API_KEY</code> 与库内 BYOK 同时失效未完成；导出弹窗与 UI 内建卡未在浏览器走查。<code>verify-pro.ps1</code> 需用 <code>pwsh</code> 执行，Windows PowerShell 5.1 会因脚本编码解析失败。Next 16.4 提示 middleware 文件约定已弃用（仅 warning，未改代码）。</p>
+
+  <footer>
+    原始审计 JSON：f:\project\godeeper\docs\audits\2026-11-28\（私有归档，未入库）<br />
+    生成于 2026-11-28 · GoDeeper CE
+  </footer>
+</main>
+</body>
+</html>

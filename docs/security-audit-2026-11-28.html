@@ -144,7 +144,7 @@
       <tr><td>API 冒烟</td><td><span class="pill pass">PASS</span></td><td>注册/登录/画布/节点/快照/分享/留言</td></tr>
       <tr><td>浏览器冒烟</td><td><span class="pill pass">PASS</span></td><td>登录、画布列表、节点卡片渲染；导出未覆盖</td></tr>
       <tr><td>安全响应头 / single main</td><td><span class="pill pass">PASS</span></td><td>前端 7 项响应头；三个页面均 1 个 main</td></tr>
-      <tr><td>真实 AI 调用</td><td><span class="pill skip">待补</span></td><td>本地密钥失效，等待有效 Key</td></tr>
+      <tr><td>真实 AI 调用</td><td><span class="pill pass">PASS</span></td><td>deepseek-chat：非流式「正常」、流式「流式」</td></tr>
     </tbody>
   </table>
 
@@ -162,7 +162,7 @@
   </table>
 
   <h2><span class="num">05</span>未覆盖与已知差异</h2>
-  <p class="note">真实 AI 调用因本地 <code>HOSTED_AI_API_KEY</code> 与库内 BYOK 同时失效未完成；导出弹窗与 UI 内建卡未在浏览器走查。<code>verify-pro.ps1</code> 需用 <code>pwsh</code> 执行，Windows PowerShell 5.1 会因脚本编码解析失败。Next 16.4 提示 middleware 文件约定已弃用（仅 warning，未改代码）。</p>
+  <p class="note">导出弹窗与 UI 内建卡未在浏览器走查。<code>verify-pro.ps1</code> 需用 <code>pwsh</code> 执行，Windows PowerShell 5.1 会因脚本编码解析失败。Next 16.4 提示 middleware 文件约定已弃用（仅 warning，未改代码）。仓库 <code>.env.local</code> 的旧 AI Key 已失效，本次真实调用用临时测试 Key 通过环境变量注入，未写入仓库。</p>
 
   <footer>
     原始审计 JSON：f:\project\godeeper\docs\audits\2026-11-28\（私有归档，未入库）<br />

@@ -170,6 +170,8 @@ export function buildNode(node: CanvasNodeSeed): GoDeeperFlowNode {
   const x = Number.isFinite(normalized.x) ? normalized.x : 0;
   const y = Number.isFinite(normalized.y) ? normalized.y : 0;
   const width = normalized.width ?? (WIDTH_BY_KIND[kind] ?? BASE_NODE_WIDTH);
+  // 渲染高度会随内容变化，落盘后作为下次估算的起点（离屏节点测不到 measured）
+  const height = Number.isFinite(normalized.height) ? Number(normalized.height) : undefined;
   const notePages = normalizeNotePages(normalized.notePages);
   const seededBody = String(normalized.body ?? "");
   const preview = String(normalized.bodyPreview ?? "");
@@ -188,6 +190,7 @@ export function buildNode(node: CanvasNodeSeed): GoDeeperFlowNode {
       bodyLoaded: normalized.bodyLoaded ?? (seededBody.length > 0 || notePages != null),
       bodyTruncated: normalized.bodyTruncated,
       width,
+      height,
       metaLeft: normalizeMeta(normalized.metaLeft),
       metaRight: normalizeMeta(normalized.metaRight),
       sourceLabel: normalized.sourceLabel,
@@ -273,6 +276,9 @@ export function toCanvasNodeSeed(node: GoDeeperFlowNode): CanvasNodeSeed {
     x: node.position.x,
     y: node.position.y,
     width: node.data.width,
+    // 真实渲染高度：画布开了 onlyRenderVisibleElements，离屏节点永远测不到，
+    // 只有落盘后才能在下次计算落点时用上，否则一律退回偏小的估算常量。
+    height: node.measured?.height ?? node.data.height,
     metaLeft: exportText(node.data.metaLeft),
     metaRight: exportText(node.data.metaRight),
     sourceLabel: exportText(node.data.sourceLabel),
@@ -494,8 +500,9 @@ function findNonOverlappingY(
   let attempts = 0;
   while (attempts < 50) {
     const overlaps = nodes.some((n) => {
-      const nw = n.data.width ?? BASE_NODE_WIDTH;
-      const nh = NODE_HEIGHT_BY_KIND[n.data.kind] ?? 200;
+      // 必须用节点真实尺寸：结果卡按正文长度会长到 2000px 高，
+      // 只读常量会把「已经很挤」的位置判定成空位，新卡直接压上去。
+      const { width: nw, height: nh } = nodeBoxSize(n);
       const xOverlap = x < n.position.x + nw + NODE_SPACING && x + nodeWidth + NODE_SPACING > n.position.x;
       const yOverlap = y < n.position.y + nh + NODE_SPACING && y + nodeHeight + NODE_SPACING > n.position.y;
       return xOverlap && yOverlap;
@@ -512,7 +519,7 @@ function nodePlacementRect(node: GoDeeperFlowNode): PlacementRect {
     x: node.position.x,
     y: node.position.y,
     width: node.measured?.width ?? node.data.width ?? BASE_NODE_WIDTH,
-    height: node.measured?.height ?? NODE_HEIGHT_BY_KIND[node.data.kind] ?? 200,
+    height: node.measured?.height ?? node.data.height ?? NODE_HEIGHT_BY_KIND[node.data.kind] ?? 200,
   };
 }
 
@@ -529,9 +536,10 @@ const COLLISION_MAX_ITERATIONS = 16;
 
 function nodeBoxSize(node: GoDeeperFlowNode) {
   return {
-    // 优先用 React Flow 渲染后测量到的真实尺寸，未测量时回退估算值
+    // 优先用 React Flow 渲染后测量到的真实尺寸；离屏节点永远不会被测量，
+    // 所以必须读 buildNode 落盘的 data.height，否则远一点的邻居又退回估算常量。
     width: node.measured?.width ?? node.data.width ?? BASE_NODE_WIDTH,
-    height: node.measured?.height ?? NODE_HEIGHT_BY_KIND[node.data.kind] ?? 200,
+    height: node.measured?.height ?? node.data.height ?? NODE_HEIGHT_BY_KIND[node.data.kind] ?? 200,
   };
 }
 
@@ -3318,7 +3326,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
               RESULT_CATALOG_WIDTH,
               catalogHeight,
               visiblePlacementRects(get().nodes),
-              { preferred: "right", gap: 60 },
+              { preferred: "right", gap: 60, maxDistance: 1200 },
             );
             const catalogNode = buildNode({
               id: catalogId,
@@ -3524,13 +3532,25 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     const slot = findFreeSlot(anchor, taskWidth, taskHeight, visiblePlacementRects(get().nodes), {
       preferred: "right",
       gap: 48,
+      // 超过一屏的距离用户就找不到了；宁可挤一点也要留在附近
+      maxDistance: 900,
     });
     const taskX = slot.x;
     const taskY = slot.y;
+    const language = get().language;
+    // 空标题会让新卡在搜索里变成「(无标题节点)」、在最近节点里也认不出，
+    // 建任务时必须给一个能指认来源的标题。
+    // 用函数式 replace：标题里含 $& / $1 时不会被当成替换模式；
+    // 来源标题为空时回退「无标题」，避免出现「关于「」的提问」。
+    const sourceTitle = (selectedNodes[0]?.data.title ?? "").trim().slice(0, 24);
+    const taskTitle =
+      selectedNodes.length === 1
+        ? t("taskTitleFromOne", language).replace("{name}", () => sourceTitle || t("untitled", language))
+        : t("taskTitleFromMany", language).replace("{n}", () => String(selectedNodes.length));
     const taskNode = buildNode({
       id: taskId,
       kind: "task",
-      title: "",
+      title: taskTitle,
       body: "请基于这些选中节点进行联合推理。",
       x: taskX,
       y: taskY,
@@ -3564,6 +3584,8 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
       selectedNodeIds: [taskId],
       timeline: appendTimelineItem(state.timeline, taskFromSelectionTimeline(taskId, selectedIds.length, get().language)),
     }));
+    // 建完必须把视口带过去：否则新卡落点稍远，用户只看到菜单消失、画布毫无变化
+    get().focusNode(taskId);
   },
   createAiQuestionFromTask: async (taskNodeId) => {
     const { nodes, edges, baseUrl, apiKey, modelName, defaultModel, language } = get();
@@ -3944,6 +3966,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => {
     const slot = findFreeSlot(anchor, childWidth, childHeight, visiblePlacementRects(state.nodes), {
       preferred: "right",
       gap: 48,
+      maxDistance: 900,
     });
     const desiredX = slot.x;
     const y = slot.y;

@@ -73,3 +73,6 @@ docs/_*.png
 !frontend/src/app/**/*.html
 !frontend/public/*.html
 docs/_type_probe*.html
+
+# 本地测试用的 env 备份（含密钥，禁止入库）
+backend/.env.testbak

@@ -17,7 +17,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useT } from "@/lib/i18n";
+import { useT, t as i18nT } from "@/lib/i18n";
+import { toast } from "sonner";
 import { useRevealNode } from "@/hooks/use-reveal-node";
 import { api, type OrganizeReportResponse } from "@/lib/api";
 import {
@@ -30,14 +31,18 @@ import { renderAiReportHtml, renderAiReportMarkdown } from "@/lib/ai-report";
 import { isAuthenticated, getUser } from "@/lib/auth";
 import { hasCapability } from "@/lib/capabilities";
 
-function downloadFile(content: string, filename: string, type: string) {
+function downloadFile(content: string, filename: string, type: string): string {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  // 立即 revoke 会让部分浏览器的下载被取消，延后释放
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return filename;
 }
 
 const PREVIEW_TASK_LIMIT = 8;
@@ -276,6 +281,12 @@ export function ExportDialog() {
     }
   }, [nodes, edges, groups, concepts, reportGraph, aiEstimate, canvasName, language, guideMode, t]);
 
+  const handleDownload = useCallback((content: string, filename: string, type: string) => {
+    downloadFile(content, filename, type);
+    // 下载由浏览器接管，页面不会自动反馈；不提示的话用户会以为按钮没生效
+    toast.success(i18nT("exportDownloadStarted", language), { description: filename });
+  }, [language]);
+
   const handleDownloadJson = useCallback(() => {
     const content = JSON.stringify(createCanvasExport({
       canvasName,
@@ -287,8 +298,8 @@ export function ExportDialog() {
       concepts,
       guideMode,
     }), null, 2);
-    downloadFile(content, `godeeper-${safeName}-${Date.now()}.json`, "application/json");
-  }, [canvasName, edges, getViewport, nodes, timeline, groups, concepts, guideMode, safeName]);
+    handleDownload(content, `godeeper-${safeName}-${Date.now()}.json`, "application/json");
+  }, [canvasName, edges, getViewport, nodes, timeline, groups, concepts, guideMode, safeName, handleDownload]);
 
   return (
     <Dialog open={exportOpen} onOpenChange={setExportOpen}>
@@ -608,7 +619,7 @@ export function ExportDialog() {
                     type="button"
                     className="export-format-action"
                     disabled={!hasNodes}
-                    onClick={() => downloadFile(aiReport?.markdown ?? report.markdown, `godeeper-report-${safeName}-${Date.now()}.md`, "text/markdown")}
+                    onClick={() => handleDownload(aiReport?.markdown ?? report.markdown, `godeeper-report-${safeName}-${Date.now()}.md`, "text/markdown")}
                   >
                     {t("downloadMarkdown")}
                   </button>
@@ -623,7 +634,7 @@ export function ExportDialog() {
                     type="button"
                     className="export-format-action"
                     disabled={!hasNodes}
-                    onClick={() => downloadFile(aiReport?.html ?? report.html, `godeeper-report-${safeName}-${Date.now()}.html`, "text/html")}
+                    onClick={() => handleDownload(aiReport?.html ?? report.html, `godeeper-report-${safeName}-${Date.now()}.html`, "text/html")}
                   >
                     {t("downloadHtml")}
                   </button>

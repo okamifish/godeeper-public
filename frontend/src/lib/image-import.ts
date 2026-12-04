@@ -96,8 +96,10 @@ export async function readImageFile(file: File, maxEdge = IMAGE_MAX_EDGE): Promi
       width: fitted.width,
       height: fitted.height,
     };
-  } catch {
-    return { dataUrl: await readAsDataUrl(file), width: 0, height: 0 };
+  } catch (error) {
+    // 解码失败说明这不是一张能显示的图片。以前这里回退成 data URL，
+    // 结果是画布上多出一张裂图、还弹「已添加图片节点」，比直接报错更误导用户。
+    throw new Error(`IMAGE_DECODE_FAILED: ${error instanceof Error ? error.message : String(error)}`);
   } finally {
     URL.revokeObjectURL(objectUrl);
   }

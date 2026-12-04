@@ -18,7 +18,7 @@ const GROUP_PADDING = { left: 18, right: 18, bottom: 18, top: 44 };
 function nodeSize(node: GoDeeperFlowNode) {
   return {
     width: node.measured?.width ?? node.data.width ?? BASE_NODE_WIDTH,
-    height: node.measured?.height ?? NODE_HEIGHT_BY_KIND[node.data.kind] ?? 200,
+    height: node.measured?.height ?? node.data.height ?? NODE_HEIGHT_BY_KIND[node.data.kind] ?? 200,
   };
 }
 

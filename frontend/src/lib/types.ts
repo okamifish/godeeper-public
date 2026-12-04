@@ -107,6 +107,8 @@ export interface GoDeeperNodeData extends Record<string, unknown> {
   /** 流式运行中的临时文本；完成后清空并写入正式结果 */
   streamText?: string;
   width?: number;
+  /** 上次渲染时测量到的高度；用于离屏节点无法被测量时估算落点，避免卡片互相压住 */
+  height?: number;
   metaLeft?: string;
   metaRight?: string;
   /** 任务运行失败时的完整原因；与 metaRight 分开，避免把错误塞进运行按钮 */

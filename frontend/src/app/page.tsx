@@ -279,7 +279,9 @@ function WorkspacePage() {
   useEffect(() => {
     if (layoutVersion === 0) return;
     const timer = setTimeout(() => {
-      reactFlow.fitView({ padding: 0.15, duration: motionDuration(300), minZoom: 0.45 });
+      // 不要给 fitView 传 minZoom：它会被画布的 minZoom 兜住，
+      // 传 0.45 会让 6000px 长的画布只能缩到 0.45，永远装不进屏幕。
+      reactFlow.fitView({ padding: 0.15, duration: motionDuration(300) });
     }, 380);
     return () => clearTimeout(timer);
   }, [layoutVersion, reactFlow]);
@@ -1007,7 +1009,7 @@ function WorkspacePage() {
             fitView
             onlyRenderVisibleElements
             defaultViewport={{ x: 0, y: 0, zoom: 0.72 }}
-            minZoom={0.2}
+            minZoom={0.05}
             maxZoom={1.4}
             zoomOnDoubleClick={false}
             proOptions={{ hideAttribution: true }}

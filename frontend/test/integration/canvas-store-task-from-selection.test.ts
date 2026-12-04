@@ -294,6 +294,44 @@ describe("createTaskFromSelection context", () => {
     expect(state.edges.map((edge) => edge.id).sort()).toEqual(["u-a-b", "u-b-c"]);
   });
 
+  it("uses the persisted height of off-screen nodes when placing a new task", () => {
+    // 离屏节点没有 measured，只有落盘的 data.height（result 常量只写 300）。
+    // 修复前落点障碍按常量算，会把这张 1600 高的卡当矮子，新卡直接压在它身上。
+    const tall = buildNode({
+      id: "tall-result",
+      kind: "result",
+      title: "长结果",
+      body: "占位",
+      x: 0,
+      y: 0,
+      height: 1600,
+    });
+    // 右侧放一堵高墙，逼新卡只能往下让位
+    const wall = buildNode({
+      id: "wall",
+      kind: "text",
+      title: "墙",
+      body: "占位",
+      x: 600,
+      y: -2000,
+      height: 5000,
+    });
+
+    useCanvasStore.setState({
+      nodes: [tall, wall],
+      edges: [],
+      selectedNodeId: "tall-result",
+      selectedNodeIds: ["tall-result"],
+    });
+
+    useCanvasStore.getState().createTaskFromSelection();
+
+    const task = useCanvasStore.getState().nodes.find((node) => node.id.startsWith("n-task-"));
+    expect(task).toBeDefined();
+    // 必须落到 1600 高的结果卡底边之外；读常量时这里会是 348，正好压在卡片里
+    expect(task!.position.y).toBeGreaterThanOrEqual(1600);
+  });
+
   it("creates a task node for continue-question and a text node by default", () => {
     useCanvasStore.setState({
       nodes: [buildNode({ id: "root-task", kind: "task", title: "Root", body: "R", x: 0, y: 0 })],

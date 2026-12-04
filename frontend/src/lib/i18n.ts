@@ -38,6 +38,9 @@ const strings = {
   search: { zh: "搜索", en: "Search" },
   shortcuts: { zh: "快捷键", en: "Shortcuts" },
   taskFromSelection: { zh: "从选中创建任务", en: "Task from Selection" },
+  /** 从卡片创建任务时的默认标题；{name} 为来源卡标题，{n} 为来源卡数量 */
+  taskTitleFromOne: { zh: "关于「{name}」的提问", en: "Question about \"{name}\"" },
+  taskTitleFromMany: { zh: "关于 {n} 张卡片的提问", en: "Question about {n} cards" },
   returnToParent: { zh: "返回父节点", en: "Return to Parent" },
   autoLayout: { zh: "自动布局", en: "Auto Layout" },
   summaryTooltip: { zh: "选中 2 个以上节点，AI 将分析它们的关系并生成总结", en: "Select 2+ nodes, AI will analyze relationships and generate a summary" },
@@ -412,6 +415,8 @@ const strings = {
   downloadJson: { zh: "下载 JSON", en: "Download JSON" },
   downloadHtml: { zh: "下载 HTML", en: "Download HTML" },
   downloadMarkdown: { zh: "下载 Markdown", en: "Download Markdown" },
+  /** 下载类操作一定要给反馈：浏览器不会在页面里提示，用户点了没反应就以为坏了 */
+  exportDownloadStarted: { zh: "已开始下载", en: "Download started" },
   markdownDesc: { zh: "按任务、证据、结果组织的文本，适合粘贴到笔记", en: "Markdown grouped by task, evidence and results; great for notes" },
   reportTasks: { zh: "任务", en: "Tasks" },
   reportEvidence: { zh: "证据", en: "Evidence" },
